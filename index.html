@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL Shortener - CodeAlpha</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        input:focus {
+            border-color: #764ba2;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1rem;
+            border-radius: 10px;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: scale(1.02);
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .short-url {
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0;
+            word-break: break-all;
+        }
+
+        .short-url a {
+            color: #764ba2;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .copy-btn {
+            background: #27ae60;
+            padding: 8px 15px;
+            width: auto;
+            margin-top: 10px;
+        }
+
+        .copy-btn:hover {
+            background: #219a52;
+        }
+
+        .loading {
+            display: none;
+            color: #764ba2;
+            margin-top: 10px;
+        }
+
+        .error {
+            color: red;
+            margin-top: 10px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔗 URL Shortener</h1>
+        <p class="subtitle">Paste a long URL and make it short!</p>
+        
+        <input type="url" id="longUrl" placeholder="Enter your long URL here... (e.g., https://example.com)">
+        <button onclick="shortenUrl()">Shorten URL 🚀</button>
+        
+        <div class="loading" id="loading">⏳ Shortening your URL...</div>
+        <div class="error" id="error"></div>
+        
+        <div class="result" id="result">
+            <h3>✅ Your Short URL:</h3>
+            <div class="short-url" id="shortUrl"></div>
+            <button class="copy-btn" onclick="copyToClipboard()">📋 Copy to Clipboard</button>
+        </div>
+    </div>
+
+    <script>
+        async function shortenUrl() {
+            const longUrl = document.getElementById('longUrl').value;
+            const loading = document.getElementById('loading');
+            const error = document.getElementById('error');
+            const result = document.getElementById('result');
+            
+            if (!longUrl) {
+                error.innerText = 'Please enter a URL';
+                error.style.display = 'block';
+                return;
+            }
+            
+            // Hide previous results
+            error.style.display = 'none';
+            result.classList.remove('show');
+            loading.style.display = 'block';
+            
+            try {
+                const response = await fetch('/shorten', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ long_url: longUrl })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    const shortUrlDiv = document.getElementById('shortUrl');
+                    shortUrlDiv.innerHTML = `<a href="${data.short_url}" target="_blank">${data.short_url}</a>`;
+                    result.classList.add('show');
+                    window.shortUrlValue = data.short_url;
+                } else {
+                    error.innerText = data.error || 'Something went wrong';
+                    error.style.display = 'block';
+                }
+            } catch (err) {
+                error.innerText = 'Network error. Make sure the server is running.';
+                error.style.display = 'block';
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+        
+        async function copyToClipboard() {
+            if (window.shortUrlValue) {
+                await navigator.clipboard.writeText(window.shortUrlValue);
+                alert('URL copied to clipboard! ✅');
+            }
+        }
+    </script>
+</body>
+</html>
